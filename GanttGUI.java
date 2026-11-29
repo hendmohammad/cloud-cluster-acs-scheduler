@@ -1,9 +1,11 @@
 import java.util.ArrayList;
 import javafx.scene.layout.VBox;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.control.*;
 import javafx.geometry.Pos;
 import javafx.geometry.Insets;
+//import javafx.scene.layout.FlowPane;
 
 public class GanttGUI extends VBox{
 
@@ -18,15 +20,54 @@ public class GanttGUI extends VBox{
     private Slider timeSlider;             
     private Label currentInfoLabel;  // displays the selected time and running process beside the slider
 
-    // display queue information
-    private Label tier1Info;
-    private Label tier2Info;
+    // display queue information 
+    private FlowPane tier1Info;
+    private FlowPane tier2Info; // (FlowPlane instead of label for styling each process individually not as one single string)
 
     // original scheduling logs received from Tracer.java
     private ArrayList<SimulationResult.logs> logs;
 
     // converted Gantt chart blocks
     private ArrayList<SimulationResult.TimeSlice> timeSlices;
+
+    // for colours
+    private static final String[] processColors = {
+        "#CECBF6", // P1 purple
+        "#9FE1CB", // P2 teal
+        "#F4C0D1", // P3 pink
+        "#F5C4B3", // P4 coral
+        "#B5D4F4"  // P5 blue
+    };
+
+    private static final String[] processTextColors = {
+        "#3C3489",
+        "#085041",
+        "#72243E",
+        "#712B13",
+        "#0C447C"
+    };
+
+    // get background color of each process number
+    public static String getProcessColor(String processName) {
+        int number = Integer.parseInt(processName.substring(1));
+        int index = (number - 1) % processColors.length;
+        return processColors[index];
+    }
+
+    // get text color of each process number
+    public static String getProcessTextColor(String processName) {
+        int number = Integer.parseInt(processName.substring(1));
+        int index = (number - 1) % processTextColors.length;
+        return processTextColors[index];
+    }
+
+    // apply the same chip style everywhere
+    public static String getProcessChipStyle(String processName) {
+        return "-fx-background-color: " + getProcessColor(processName) + ";" +
+           "-fx-text-fill: " + getProcessTextColor(processName) + ";" +
+           "-fx-background-radius: 8;" +
+           "-fx-padding: 5 9;";
+    }
 
     public GanttGUI(ArrayList<SimulationResult.logs> logs) {
 
@@ -96,25 +137,26 @@ public class GanttGUI extends VBox{
         // Add some styling
         if (slice.processName.equals("CS")) {
             block.setStyle(
-                "-fx-background-color: lightgray;" +
-                "-fx-border-color: black;" +
+                "-fx-background-color: #D3D1C7;" +
+                "-fx-text-fill: #444441;" +
+                "-fx-border-color: white;" +
                 "-fx-padding: 10;"
             );
         }
         else if (slice.processName.equals("IDLE")) {
             block.setStyle(
-                "-fx-background-color: white;" +
-                "-fx-border-color: black;" +
+                "-fx-background-color: #F1EFE8;" +
+                "-fx-text-fill: #444441;" +
+                "-fx-border-color: white;" +
                 "-fx-padding: 10;"
             );
-        }
-        else {
-            block.setStyle(
-                "-fx-background-color: lightblue;" +
-                "-fx-border-color: black;" +
-                "-fx-padding: 10;"
-            );
-        }
+        } 
+        else
+            block.setStyle(getProcessChipStyle(slice.processName) +"-fx-border-color: white;");
+
+            block.setMinHeight(40);
+            block.setPrefHeight(40);
+            block.setMaxHeight(40);
 
         return block;
     }
@@ -125,6 +167,39 @@ public class GanttGUI extends VBox{
         HBox ganttRow = new HBox(); // gantt chart blocks be arranged horizontally 
         HBox timelineRow = new HBox(); // timeline underneath the blocks
 
+        // haeder of the Gantt chart
+        HBox chartHeader = new HBox(8);
+        chartHeader.setAlignment(Pos.CENTER_LEFT);
+
+        Label chartTitle = new Label("Gantt chart: ");
+        chartHeader.getChildren().add(chartTitle);
+
+        // chart header logic
+        ArrayList<String> processNames = new ArrayList<>();
+
+        for (SimulationResult.TimeSlice slice : timeSlices) { // add the processes
+            String name = slice.processName;
+            if (name.startsWith("P") && !processNames.contains(name)) {processNames.add(name);}
+        }
+
+        processNames.sort((a, b) -> Integer.compare(Integer.parseInt(a.substring(1)), Integer.parseInt(b.substring(1)))); // sort them
+    
+
+        for (String name : processNames) {        // add the colored label
+            Label processLabel = new Label(name);
+            processLabel.setStyle(getProcessChipStyle(name));
+            chartHeader.getChildren().add(processLabel);
+        }
+
+        Label csLabel = new Label("CS"); // add cs label
+        csLabel.setStyle("-fx-background-color: #D3D1C7;" + "-fx-text-fill: #444441;" + "-fx-background-radius: 8;" + "-fx-padding: 5 9;");
+        chartHeader.getChildren().add(csLabel);
+
+        Label idleLabel = new Label("Idle"); // add idle label
+        idleLabel.setStyle("-fx-background-color: #F1EFE8;" + "-fx-text-fill: #444441;" + "-fx-background-radius: 8;" + "-fx-padding: 5 9;");
+        chartHeader.getChildren().add(idleLabel);
+
+        // timeSlice logic
         for (SimulationResult.TimeSlice slice : timeSlices) {
 
             // calculations of current time slice
@@ -204,7 +279,7 @@ public class GanttGUI extends VBox{
         navigation.setAlignment(Pos.CENTER_LEFT);
         
         VBox ganttBox = new VBox(10); // one box for Gantt chart, timeline
-        ganttBox.getChildren().addAll(ganttRow, timelineRow, navigation);
+        ganttBox.getChildren().addAll(chartHeader, ganttRow, timelineRow, navigation);
 
         ganttBox.setPadding(new Insets(15)); // add space between border and content
 
@@ -221,9 +296,10 @@ public class GanttGUI extends VBox{
         VBox tier1Box = new VBox(10);
         Label tier1Title = new Label("Tier 1: round robin");
 
-        tier1Info = new Label();
-        tier1Info.setWrapText(true);
-        tier1Info.setMaxWidth(Double.MAX_VALUE);
+        //tier1Info = new Label();
+        //tier1Info.setWrapText(true);
+        //tier1Info.setMaxWidth(Double.MAX_VALUE);
+        tier1Info = new FlowPane(6, 6);
 
         tier1Box.getChildren().addAll(tier1Title, tier1Info);
         tier1Box.setPadding(new Insets(10));
@@ -233,9 +309,10 @@ public class GanttGUI extends VBox{
         VBox tier2Box = new VBox(10);
         Label tier2Title = new Label("Tier 2: priority with aging");
 
-        tier2Info = new Label(); // label contains real queue info
-        tier2Info.setWrapText(true);  // allow queue text to move to another line
-        tier2Info.setMaxWidth(Double.MAX_VALUE); // allow info label to use the available width
+        //tier2Info = new Label(); // label contains real queue info
+        //tier2Info.setWrapText(true);  // allow queue text to move to another line
+        //tier2Info.setMaxWidth(Double.MAX_VALUE); // allow info label to use the available width
+        tier2Info = new FlowPane(6, 6);
 
         tier2Box.getChildren().addAll(tier2Title, tier2Info);
         tier2Box.setPadding(new Insets(10));  // add space between content and box border
@@ -303,8 +380,10 @@ public class GanttGUI extends VBox{
         }
         currentInfoLabel.setText(info); // display the info label beside the slider
         
-        tier1Info.setText(getQueueStateAtTime(selectedTime, true));  // get and display tier1 queue state at that time
-        tier2Info.setText(getQueueStateAtTime(selectedTime, false)); // get and display tier2 queue state at that time
+        //tier1Info.setText(getQueueStateAtTime(selectedTime, true));  
+        //tier2Info.setText(getQueueStateAtTime(selectedTime, false)); 
+        updateQueueDisplay(tier1Info, getQueueStateAtTime(selectedTime, true)); // get and display diff processes of tier1 queue state at that time
+        updateQueueDisplay(tier2Info, getQueueStateAtTime(selectedTime, false)); // get and display diff processes of tier2 queue state at that time
         previousButton.setDisable(selectedTime == 0);  // disable previous button when time zero is reached
         nextButton.setDisable(selectedTime == finalTime);  // disable next button when final time is reached
     }
@@ -331,6 +410,51 @@ public class GanttGUI extends VBox{
         }
 
         return state;
+    }
+
+    // method to create the colored process labels in the 2 tier boxes
+    private void updateQueueDisplay(FlowPane pane, String queueState) {
+
+        pane.getChildren().clear(); // remove previous queue labels
+
+        // handle an empty queue & give it coloured label style
+        if (queueState == null || queueState.equals("[]") ||  
+            queueState.equals("[Empty]") || queueState.equals("[No snapshot recorded]")){
+
+            String message;
+            if(queueState == null || queueState.trim().isEmpty() || queueState.trim().equals("[]")){
+                message = "[Empty]";
+            }
+            else{
+                message = queueState.trim();
+            }
+
+            Label emptyChip = new Label(message);
+            emptyChip.setStyle("-fx-background-color: #F1EFE8;" + "-fx-text-fill: #444441;" + "-fx-background-radius: 8;" + "-fx-padding: 5 9;");
+            pane.getChildren().add(emptyChip);
+            return;
+        }
+
+        // remove [ ] from the string
+        String content = queueState.trim();
+
+        if (content.startsWith("[") && content.endsWith("]")) {
+            content = content.substring(1, content.length() - 1);
+        }
+
+        // separate processes (by splitting queue before each new name P1, P2,..)
+        String[] processes = content.split(",\\s*(?=P\\d+\\b)");
+
+        // create a colored label for every process
+        for (String process : processes) {
+
+            process = process.trim();
+            String processName = process.split("\\s+")[0]; // get the process name, such as P1 or P2
+            Label chip = new Label(process); // create the label
+            chip.setStyle(getProcessChipStyle(processName)); // apply its process color
+            pane.getChildren().add(chip); // add it to the FlowPane
+
+        }
     }
 
     // method to get the displayed running process
