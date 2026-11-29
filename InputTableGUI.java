@@ -6,6 +6,7 @@ import javafx.collections.*;
 import javafx.scene.control.*;
 import javafx.scene.control.cell.*;
 import javafx.scene.layout.Priority;
+import javafx.geometry.Pos;
 
 
 public class InputTableGUI extends VBox {
@@ -27,6 +28,10 @@ public class InputTableGUI extends VBox {
     private GanttGUI ganttGUI;
 
     public InputTableGUI() {
+
+        // create the title label
+        Label inputTitle = new Label("Input");
+        inputTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
 
         inputTable = new TableView<>();
 
@@ -52,9 +57,30 @@ public class InputTableGUI extends VBox {
         // enable editing the table
         inputTable.setEditable(true);
 
-        // make each column editable
-        processColumn.setCellFactory( // Name column
-            TextFieldTableCell.forTableColumn());
+        // make each column editable + display a coloured label instead of normal text in the process column
+        // processColumn.setCellFactory( // Name column
+        //     TextFieldTableCell.forTableColumn());
+        processColumn.setCellFactory(column -> new TableCell<Process, String>() { // create a cell of our own type not normal text cell
+
+            @Override
+            protected void updateItem(String item, boolean empty){
+
+                super.updateItem(item, empty); // item -> processName , empty -> to check the cell used or not
+
+                if(empty || item == null){ // clear the content, if the cell has no process "imp for refreshing"
+                    setGraphic(null);
+                    setText(null);
+                }
+                else{
+                    Label processChip = new Label(item); // create coloured label
+                    processChip.setStyle(GanttGUI.getProcessChipStyle(item));
+
+                    setGraphic(processChip); // put the coloured label in the cell
+                    setText(null);  // remove the ordinary text from the cell
+                    setAlignment(Pos.CENTER);
+                }
+            }
+        });
 
         processColumn.setOnEditCommit(event ->
             event.getRowValue().setName(event.getNewValue()));
@@ -160,7 +186,7 @@ public class InputTableGUI extends VBox {
         setSpacing(15);
         setPadding(new Insets(15));
 
-        getChildren().addAll(inputTable, QInput, CSInput, algorithmInput, buttons);
+        getChildren().addAll(inputTitle, inputTable, QInput, CSInput, algorithmInput, buttons);
 
         // resized table
         inputTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
@@ -181,7 +207,7 @@ public class InputTableGUI extends VBox {
         // allow the table to use the available vertical space
         VBox.setVgrow(inputTable, Priority.ALWAYS);
 
-        setStyle(  // add rounded border
+        setStyle(  // add rounded border around input panel
             "-fx-border-color: black;" +
             "-fx-border-radius: 12;" +
             "-fx-background-radius: 12;"
