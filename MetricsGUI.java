@@ -5,6 +5,7 @@ import javafx.scene.layout.VBox;
 import javafx.scene.control.*;
 import javafx.geometry.Insets;
 import javafx.scene.layout.Priority;
+import javafx.geometry.Pos;
 
 public class MetricsGUI extends VBox {
 
@@ -30,7 +31,7 @@ public class MetricsGUI extends VBox {
         displayAvgBoxes();
         displayMetricsTable();
    
-        setSpacing(15); // space between averages and table
+        setSpacing(0); // space between averages and title + table
         setPadding(new Insets(15)); // space between border and content
 
     
@@ -78,6 +79,12 @@ public class MetricsGUI extends VBox {
         Label turnaroundTitle = new Label("Avg Turnaround");
         Label responseTitle = new Label("Avg Response");
 
+        String titleStyle = "-fx-font-size: 12px;" + "-fx-text-fill: #777777;";
+
+        waitingTitle.setStyle(titleStyle);
+        turnaroundTitle.setStyle(titleStyle);
+        responseTitle.setStyle(titleStyle);
+
         waitingBox.getChildren().addAll(waitingTitle, avgWTLabel);
         turnaroundBox.getChildren().addAll(turnaroundTitle, avgTATLabel);
         responseBox.getChildren().addAll(responseTitle, avgRTLabel);
@@ -123,6 +130,9 @@ public class MetricsGUI extends VBox {
 
         metricsTable = new TableView<>();
 
+        Label tableTitle = new Label("Per-process metrics");
+        tableTitle.setStyle(  "-fx-font-size: 12px;" + "-fx-text-fill: #777777;");
+
         TableColumn<Process, String> processColumn = new TableColumn<>("Process");
         TableColumn<Process, Integer> arrivalColumn = new TableColumn<>("Arrival");
         TableColumn<Process, Integer> finishColumn = new TableColumn<>("Finish");
@@ -148,7 +158,29 @@ public class MetricsGUI extends VBox {
         rtColumn.setCellValueFactory(data ->
             new javafx.beans.property.ReadOnlyObjectWrapper<>(Metrics.responseTime(data.getValue())));
 
+        
         metricsTable.getColumns().addAll(processColumn, arrivalColumn, finishColumn, tatColumn, wtColumn, rtColumn);
+
+        // align the process names to the left
+        styleMetricsColumn(processColumn, Pos.CENTER_LEFT);
+
+        // center all the numeric values
+        styleMetricsColumn(arrivalColumn, Pos.CENTER);
+        styleMetricsColumn(finishColumn, Pos.CENTER);
+        styleMetricsColumn(tatColumn, Pos.CENTER);
+        styleMetricsColumn(wtColumn, Pos.CENTER);
+        styleMetricsColumn(rtColumn, Pos.CENTER);
+
+        // remove the default table background, vertical lines and blue highlights
+        metricsTable.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-control-inner-background: transparent;" +
+            "-fx-table-cell-border-color: transparent;" +
+            "-fx-focus-color: transparent;" +
+            "-fx-faint-focus-color: transparent;" +
+            "-fx-selection-bar: transparent;" +
+            "-fx-selection-bar-non-focused: transparent;"
+            );
 
         metricsTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
         metricsTable.setItems(processes);
@@ -159,7 +191,35 @@ public class MetricsGUI extends VBox {
         // allow the table to occupy the remaining vertical space
         VBox.setVgrow(metricsTable, Priority.ALWAYS);
         
-        getChildren().add(metricsTable);
+        VBox tableSection = new VBox(15);
+        tableSection.getChildren().addAll(tableTitle, metricsTable);
+        VBox.setMargin(tableSection, new Insets(40, 0, 0, 0)); // add 50px between the average boxes and the table section
+        getChildren().add(tableSection);
+    }
+
+    private <T> void styleMetricsColumn(TableColumn<Process, T> column, Pos alignment) {
+
+        column.setCellFactory(col -> new TableCell<Process, T>(){
+
+            @Override
+            protected void updateItem(T item, boolean empty){
+
+                super.updateItem(item, empty);
+
+                if (empty || item == null) setText(null);
+                else setText(item.toString());
+            
+                setAlignment(alignment);
+
+                // draw only a bottom border for each cell
+                setStyle(
+                    "-fx-background-color: transparent;" +
+                    "-fx-text-fill: #333333;" +
+                    "-fx-border-color: transparent transparent #E1E1E1 transparent;" +
+                    "-fx-border-width: 0 0 1 0;"
+                );
+            }
+        });
     }
 
     public int[][] getResults() {
