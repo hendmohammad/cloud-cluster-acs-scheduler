@@ -31,7 +31,7 @@ public class InputTableGUI extends VBox {
 
         // create the title label
         Label inputTitle = new Label("Input");
-        inputTitle.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+        inputTitle.setStyle("-fx-text-fill: #777777; -fx-font-size: 12px;");
 
         inputTable = new TableView<>();
 
@@ -79,20 +79,37 @@ public class InputTableGUI extends VBox {
                     setText(null);  // remove the ordinary text from the cell
                     setAlignment(Pos.CENTER);
                 }
+                styleTableCell(this);
             }
         });
 
         processColumn.setOnEditCommit(event ->
             event.getRowValue().setName(event.getNewValue()));
         
-        arrivalColumn.setCellFactory( // Arrival column
-            TextFieldTableCell.forTableColumn(new IntegerStringConverter()));
+        arrivalColumn.setCellFactory(column -> new TextFieldTableCell<Process, Integer>(new IntegerStringConverter()){
+           
+            @Override
+            public void updateItem(Integer item, boolean empty){
+                super.updateItem(item, empty);
+
+                setAlignment(Pos.CENTER);
+                styleTableCell(this);
+            }
+        });
 
         arrivalColumn.setOnEditCommit(event ->
             event.getRowValue().setArrival(event.getNewValue()));
 
         burstColumn.setCellFactory( // Burst column
-            TextFieldTableCell.forTableColumn(new IntegerStringConverter()));
+            column -> new TextFieldTableCell<Process, Integer>(new IntegerStringConverter()){
+                @Override
+                public void updateItem(Integer item, boolean empty){
+                    super.updateItem(item, empty);
+                    setAlignment(Pos.CENTER);
+                    styleTableCell(this);
+                }
+            }
+        );
 
         burstColumn.setOnEditCommit(event -> {
             event.getRowValue().setBurst(event.getNewValue());
@@ -100,7 +117,15 @@ public class InputTableGUI extends VBox {
         });
 
         prioColumn.setCellFactory( // Priority column
-            TextFieldTableCell.forTableColumn(new IntegerStringConverter()));
+            column -> new TextFieldTableCell<Process, Integer>(new IntegerStringConverter()){
+                @Override
+                public void updateItem(Integer item, boolean empty){
+                    super.updateItem(item, empty);
+                    setAlignment(Pos.CENTER);
+                    styleTableCell(this);
+                }
+            }
+        );
 
         prioColumn.setOnEditCommit(event ->
             event.getRowValue().setPrio(event.getNewValue()));
@@ -134,9 +159,8 @@ public class InputTableGUI extends VBox {
         // Scheduling algorithm dropdown
         algorithmBox = new ComboBox<>();
         algorithmBox.getItems().add("ACS");
+        algorithmBox.getItems().add("PRE-SJF");
         algorithmBox.setValue("ACS");
-        // algorithmBox.getItems().add("PRE-SJF");
-        // algorithmBox.setValue("PRE-SJF");
 
         VBox algorithmInput = new VBox(5);
         algorithmInput.getChildren().addAll(algorithmBox);
@@ -155,27 +179,38 @@ public class InputTableGUI extends VBox {
         runButton.setOnAction(event -> {
             System.out.println("Run button clicked");
 
+                // convert the table's ObservableList into a Process array
+                Process[] processArray = new Process[processes.size()];
+
+                for(int i=0; i < processes.size(); i++) {
+                    Process p = processes.get(i);
+                    processArray[i] = new Process(p.getName(), p.getArrival(), p.getBurst(), p.getPrio());
+                }
+
+                // get the input values
+                int cs = getContextSwitching();
+
                 if (algorithmBox.getValue().equals("ACS")){
-
-                    // convert the table's ObservableList into a Process array
-                    Process[] processArray = new Process[processes.size()];
-
-                    for(int i=0; i < processes.size(); i++) {
-                        Process p = processes.get(i);
-                        processArray[i] = new Process(p.getName(), p.getArrival(), p.getBurst(), p.getPrio());
-                    }
 
                     // get the input values
                     int quantum = getQuantumTime();
-                    int cs = getContextSwitching();
 
                     // run ACS
                     Scheduler scheduler = new Scheduler(processArray, quantum, cs);
                     scheduler.Schedule();
 
-                    metricsGUI.calc(processArray); // update metrics
                     ganttGUI.updateGantt(scheduler.tracer.logs); // update Gantt chart
-                }else{}
+                }
+
+                else if (algorithmBox.getValue().equals("PRE-SJF")){
+
+                    PreemptiveSJF sjf = new PreemptiveSJF(processArray, cs);
+                    sjf.Schedule();
+                    ganttGUI.updateGantt(sjf.logs, false);
+
+                }
+
+                metricsGUI.calc(processArray); // update metrics
         });
 
         // arrange buttons horizontally
@@ -188,8 +223,19 @@ public class InputTableGUI extends VBox {
 
         getChildren().addAll(inputTitle, inputTable, QInput, CSInput, algorithmInput, buttons);
 
-        // resized table
+        // styling table
         inputTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        inputTable.setStyle("-fx-table-cell-border-color: transparent;" + "-fx-table-header-border-color: transparent;" + "-fx-background-color: transparent;" + "-fx-selection-bar: transparent;" + "-fx-selection-bar-non-focused: transparent;" + "-fx-focus-color: transparent;" + "-fx-faint-focus-color: transparent;");
+
+        inputTable.setRowFactory(table -> new TableRow<Process>(){
+            @Override
+            protected void updateItem(Process item, boolean empty){
+                super.updateItem(item, empty);
+
+                setStyle("-fx-background-color: transparent;" + "-fx-background-insets: 0;");
+            }
+        });
+
         inputTable.setFixedCellSize(30);
         inputTable.setMinHeight(0);
         inputTable.setPrefHeight(130);
@@ -236,5 +282,15 @@ public class InputTableGUI extends VBox {
 
     public void setGanttGUI(GanttGUI ganttGUI) {
         this.ganttGUI = ganttGUI;
+    }
+
+    private void styleTableCell(TableCell<Process, ?> cell){
+        cell.setStyle(
+            "-fx-background-color: transparent;" +
+            "-fx-text-fill: #333333;" +
+            "-fx-border-color: transparent transparent #E1E1E1 transparent;" +
+            "-fx-border-width: 0 0 1 0;" +
+            "-fx-background-insets: 0;"
+        );
     }
 }
