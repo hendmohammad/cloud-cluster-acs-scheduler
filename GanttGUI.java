@@ -11,6 +11,7 @@ public class GanttGUI extends VBox{
 
     private int selectedTime = 0; // stores the current time selected by user
     private int finalTime = 0; // stores the last time of Gantt chart
+    private boolean showQueues = true; // defines displaying queue boxes in which scheduler algorithm
 
     // navigation buttons
     private Button previousButton;
@@ -172,6 +173,7 @@ public class GanttGUI extends VBox{
         chartHeader.setAlignment(Pos.CENTER_LEFT);
 
         Label chartTitle = new Label("Gantt chart: ");
+        chartTitle.setStyle( "-fx-font-size: 12px;" + "-fx-text-fill: #777777;");
         chartHeader.getChildren().add(chartTitle);
 
         // chart header logic
@@ -296,27 +298,31 @@ public class GanttGUI extends VBox{
         VBox tier1Box = new VBox(10);
         Label tier1Title = new Label("Tier 1: round robin");
 
-        //tier1Info = new Label();
-        //tier1Info.setWrapText(true);
-        //tier1Info.setMaxWidth(Double.MAX_VALUE);
         tier1Info = new FlowPane(6, 6);
+        tier1Info.setMaxWidth(Double.MAX_VALUE);
+
+        tier1Title.setMaxWidth(Double.MAX_VALUE);
+        tier1Title.setPadding(new Insets(6, 10, 6, 10));
+        tier1Title.setStyle( "-fx-background-color: #CECBF6;" + "-fx-text-fill: #3C3489;" + "-fx-background-radius: 8 8 0 0;");
 
         tier1Box.getChildren().addAll(tier1Title, tier1Info);
         tier1Box.setPadding(new Insets(10));
-        tier1Box.setStyle( "-fx-border-color: black;" + "-fx-border-radius: 12;" + "-fx-background-radius: 12;"); 
+        tier1Box.setStyle("-fx-background-color: #F5F3EF;" + "-fx-background-radius: 12;");
 
         // Tier 2 information box
         VBox tier2Box = new VBox(10);
         Label tier2Title = new Label("Tier 2: priority with aging");
 
-        //tier2Info = new Label(); // label contains real queue info
-        //tier2Info.setWrapText(true);  // allow queue text to move to another line
-        //tier2Info.setMaxWidth(Double.MAX_VALUE); // allow info label to use the available width
         tier2Info = new FlowPane(6, 6);
+        tier2Info.setMaxWidth(Double.MAX_VALUE); // allow info label to use the available width
+
+        tier2Title.setMaxWidth(Double.MAX_VALUE);
+        tier2Title.setPadding(new Insets(6, 10, 6, 10));
+        tier2Title.setStyle( "-fx-background-color: #CECBF6;" + "-fx-text-fill: #3C3489;" + "-fx-background-radius: 8 8 0 0;");
 
         tier2Box.getChildren().addAll(tier2Title, tier2Info);
         tier2Box.setPadding(new Insets(10));  // add space between content and box border
-        tier2Box.setStyle( "-fx-border-color: black;" + "-fx-border-radius: 12;" + "-fx-background-radius: 12;"); // draw rounded border
+        tier2Box.setStyle("-fx-background-color: #F5F3EF;" + "-fx-background-radius: 12;");
 
         // put both queue boxes beside each other
         HBox queues = new HBox(15);
@@ -334,17 +340,27 @@ public class GanttGUI extends VBox{
         // add everything to GanttGUI
         this.getChildren().clear(); // remove old displayed blocks
         this.setSpacing(15);
-        this.getChildren().addAll(ganttBox, queues);
+
+        this.getChildren().add(ganttBox);
+        if (showQueues) this.getChildren().add(queues);
+
         updateSnapshot();
-}
+    }
 
     // method to update the Gantt chart when a new scheduling simulation is executed
     public void updateGantt(ArrayList<SimulationResult.logs> logs) {
+        updateGantt(logs, true);
+    }
+
+    public void updateGantt(ArrayList<SimulationResult.logs> logs, boolean showQueues) {
 
         this.logs = logs;   // replace the old logs with the new simulation logs
+        this.showQueues = showQueues; // to distinguish between 2 scheduler algorithms
+
         timeSlices.clear(); // clear old data
         getTimeSlices();
         calculateFinalTime();
+
         selectedTime = 0;  // start navigation again from time zero
         displayGantt();    // display the new chart
     }
