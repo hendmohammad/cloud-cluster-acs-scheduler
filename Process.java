@@ -10,7 +10,7 @@ public class Process {
     int first_response_time = -1; // for response time
 
 
-    // getters & setters for gui table
+    // getters to retrieve values for gui table
     public String getName() {
         return name;
     }
@@ -24,6 +24,7 @@ public class Process {
         return priority;
     }
 
+    // setters to edit values in gui table
     public void setName(String n){
         name = n;
     }
