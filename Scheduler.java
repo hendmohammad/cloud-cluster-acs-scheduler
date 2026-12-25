@@ -34,7 +34,7 @@ public class Scheduler {
 
     // add all the arrived processes to RRQueue
     public void ifArrived() {
-        while (i < processes.length && processes[i].arrival_time <= curr_time) {
+        while (i < processes.length && processes[i].arrival_time <= curr_time){
             Process currProcess = processes[i];
             RRQueue.add(currProcess);
             i++;
@@ -56,9 +56,9 @@ public class Scheduler {
         if (p.remaining_time > quantum_time) {execution_time = quantum_time;}
         else {execution_time = p.remaining_time;}
 
-        // EDITED: 
-        for (int t = 0; t < execution_time; t++) {
-            tracer.logStep(p, t == 0);   // LOG: one row per time unit
+        // updating curr_time & remaining 
+        for (int t = 0; t < execution_time; t++){
+            tracer.logStep(p, t == 0);   // to output the LOG of that time unit in one row 
             p.remaining_time--;  // update remaining time of the whole burst time (dec. one second with each sec of execution time)
             curr_time++;         // update current time (inc. one second with inc. one sec of execution time)
             ifArrived();
@@ -85,13 +85,12 @@ public class Scheduler {
         last = p;
         int execution_time = p.remaining_time; // it's non-preemitive
 
-        for (int t = 0; t < execution_time; t++) {
-            tracer.logStep(p, t == 0);   // LOG: one row per time unit
-            p.remaining_time--;          // loops till it reaches zero
+        for (int t = 0; t < execution_time; t++){
+            tracer.logStep(p, t == 0);   
+            p.remaining_time--;         
             curr_time++;
-            if (t < execution_time - 1) {
-                ifArrived();             // arrivals during the run wait in Tier 1
-            }
+            
+            ifArrived();             // check arrivals during the run "waiting in Tier 1" 
         }
 
         finished_p++;
@@ -118,7 +117,7 @@ public class Scheduler {
 
     public void Schedule() {
 
-        boolean firstExecution = true;   // it determines we should add cs or not
+        boolean firstExecution = true;   // it determines we should add cs or not, at the beginning "first process" no cs added
 
         while (finished_p < processes.length) {
 
@@ -126,13 +125,13 @@ public class Scheduler {
 
             // if both queues are empty, update time to the first/next arrival
             if (RRQueue.isEmpty() && PrQueue.isEmpty()) {
-                tracer.logIdle(processes[i].arrival_time);   // LOG: one idle row
-                curr_time = processes[i].arrival_time;
+                tracer.logIdle(processes[i].arrival_time);   // output log: cpu is idle until process's i arrival
+                curr_time = processes[i].arrival_time;       // update curr_time directly to the arrival of the next process i 
                 firstExecution = true;
                 continue;
             }
 
-            // when RRQueue is empty / finishes working, update priorities before applying tier2
+            // when RRQueue is temp. empty / finishes working, update priorities before applying tier2 (to ensure that cpu works from tier2 when tier1 is empty)
             if (RRQueue.isEmpty()) {
                 Aging();
             }
@@ -143,16 +142,16 @@ public class Scheduler {
 
             // add cs time before the execution of the next process & also after aging calculations
             if (!firstExecution && next != last) {  // guaranteed that the next process isn't the same last executed one
-                // EDITED: one time unit at a time (same total time)
+               
                 for (int c = 0; c < context_switching; c++) {
-                    tracer.logCS(last, next);   // LOG: one row per CS unit
+                    tracer.logCS(last, next);    // output: cs row at time unit 
                     curr_time++;
-                    ifArrived();
+                    ifArrived(); // checking the arrival of new processes during context switching
                 }
-                tracer.afterCS = context_switching > 0;   // LOG: tells the next row a CS row came just before
+                tracer.afterCS = context_switching > 0;   // output log: tells the next row a CS row came just before
             }
 
-            ifArrived();   // checking the arrival of new processes during context switching
+            ifArrived();   // checking the arrival of new processes after context switching
 
             if (!RRQueue.isEmpty())  RoundRobin(); // RR starts with the processes already arrived it
             else if (!PrQueue.isEmpty())  Demotion(); // if nothing's arrived RR yet, start its first process till the end
@@ -160,6 +159,6 @@ public class Scheduler {
             firstExecution = false; // a process is executed, need to add cs before the next one
         }
 
-        tracer.logEnd();   // LOG: final row
+        tracer.logEnd();   // output log: final row
     }
 }
