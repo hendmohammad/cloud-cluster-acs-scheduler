@@ -70,6 +70,31 @@ public class GanttGUI extends VBox{
            "-fx-padding: 5 9;";
     }
 
+    // NEW: one shape for every button in the project (same rounded corners as the number boxes in the table)
+    // EDITED: one shape and one color for every button (dusty mauve, darker on hover)
+    public static void styleButton(Button button) {
+        styleButton(button, false);
+    }
+
+    // NEW: same method with an option for bold text (used by the two arrow buttons)
+    public static void styleButton(Button button, boolean bold) {
+
+        String weight = bold ? "-fx-font-weight: bold;" : "";
+
+        // normal look
+        String normal = "-fx-background-color: #8E5572;" + "-fx-border-color: #8E5572;" + "-fx-text-fill: white;";
+
+        // look while the mouse is over the button
+        String hover = "-fx-background-color: #744560;" + "-fx-border-color: #744560;" + "-fx-text-fill: white;";
+
+        // shape shared by all buttons (same 8 px radius as the number boxes)
+        String shape = "-fx-border-width: 1;" + "-fx-background-radius: 8;" + "-fx-border-radius: 8;" + "-fx-padding: 6 14;" + "-fx-cursor: hand;" + weight;
+
+        button.setStyle(normal + shape);
+        button.setOnMouseEntered(event -> button.setStyle(hover + shape));
+        button.setOnMouseExited(event -> button.setStyle(normal + shape));
+    }
+
     public GanttGUI(ArrayList<SimulationResult.logs> logs) {
 
         this.logs = logs;               // save the logs
@@ -260,8 +285,11 @@ public class GanttGUI extends VBox{
         // their styling
 
         // buttons -> make the arrows bold
-        previousButton.setStyle("-fx-font-weight: bold;");
-        nextButton.setStyle("-fx-font-weight: bold;");
+        // EDITED: the arrows get the shared button shape first, then the bold text is added on top
+        styleButton(previousButton, true);
+        styleButton(nextButton, true);
+        previousButton.setStyle(previousButton.getStyle() + "-fx-font-weight: bold;");
+        nextButton.setStyle(nextButton.getStyle() + "-fx-font-weight: bold;");
 
         // slider -> no need for numbers or tick marks on the slider
         timeSlider.setShowTickLabels(false);
@@ -287,9 +315,10 @@ public class GanttGUI extends VBox{
 
         // draw rounded border 
         ganttBox.setStyle(
-            "-fx-border-color: black;" +
+            "-fx-border-color: #D5D9E2;" +
             "-fx-border-radius: 12;" +
-            "-fx-background-radius: 12;"
+            "-fx-background-radius: 12;" +
+            "-fx-background-color: white;"
         );
 
         ganttBox.setMaxWidth(Double.MAX_VALUE); // allow Gantt box to use the available width
@@ -303,11 +332,11 @@ public class GanttGUI extends VBox{
 
         tier1Title.setMaxWidth(Double.MAX_VALUE);
         tier1Title.setPadding(new Insets(6, 10, 6, 10));
-        tier1Title.setStyle( "-fx-background-color: #CECBF6;" + "-fx-text-fill: #3C3489;" + "-fx-background-radius: 8 8 0 0;");
+        tier1Title.setStyle( "-fx-background-color: #8E5572;" + "-fx-text-fill: white;" + "-fx-background-radius: 8 8 0 0;" );
 
         tier1Box.getChildren().addAll(tier1Title, tier1Info);
         tier1Box.setPadding(new Insets(10));
-        tier1Box.setStyle("-fx-background-color: #F5F3EF;" + "-fx-background-radius: 12;");
+        tier1Box.setStyle("-fx-background-color: #F4F5F8;" + "-fx-background-radius: 12;");
 
         // Tier 2 information box
         VBox tier2Box = new VBox(10);
@@ -318,11 +347,11 @@ public class GanttGUI extends VBox{
 
         tier2Title.setMaxWidth(Double.MAX_VALUE);
         tier2Title.setPadding(new Insets(6, 10, 6, 10));
-        tier2Title.setStyle( "-fx-background-color: #CECBF6;" + "-fx-text-fill: #3C3489;" + "-fx-background-radius: 8 8 0 0;");
+        tier2Title.setStyle( "-fx-background-color: #8E5572;" + "-fx-text-fill: white;" + "-fx-background-radius: 8 8 0 0;" );
 
         tier2Box.getChildren().addAll(tier2Title, tier2Info);
         tier2Box.setPadding(new Insets(10));  // add space between content and box border
-        tier2Box.setStyle("-fx-background-color: #F5F3EF;" + "-fx-background-radius: 12;");
+        tier2Box.setStyle("-fx-background-color: #F4F5F8;" + "-fx-background-radius: 12;");
 
         // put both queue boxes beside each other
         HBox queues = new HBox(15);
@@ -396,8 +425,6 @@ public class GanttGUI extends VBox{
         }
         currentInfoLabel.setText(info); // display the info label beside the slider
         
-        //tier1Info.setText(getQueueStateAtTime(selectedTime, true));  
-        //tier2Info.setText(getQueueStateAtTime(selectedTime, false)); 
         updateQueueDisplay(tier1Info, getQueueStateAtTime(selectedTime, true)); // get and display diff processes of tier1 queue state at that time
         updateQueueDisplay(tier2Info, getQueueStateAtTime(selectedTime, false)); // get and display diff processes of tier2 queue state at that time
         previousButton.setDisable(selectedTime == 0);  // disable previous button when time zero is reached
@@ -446,7 +473,7 @@ public class GanttGUI extends VBox{
             }
 
             Label emptyChip = new Label(message);
-            emptyChip.setStyle("-fx-background-color: #F1EFE8;" + "-fx-text-fill: #444441;" + "-fx-background-radius: 8;" + "-fx-padding: 5 9;");
+            emptyChip.setStyle("-fx-background-color: white;" + "-fx-border-color: #D5D9E2;" + "-fx-border-radius: 8;" + "-fx-text-fill: #8A90A0;" + "-fx-background-radius: 8;" + "-fx-padding: 5 9;");
             pane.getChildren().add(emptyChip);
             return;
         }
