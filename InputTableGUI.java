@@ -27,6 +27,29 @@ public class InputTableGUI extends VBox {
     private MetricsGUI metricsGUI;
     private GanttGUI ganttGUI;
 
+    // NEW: style of the small white rounded box that shows each number in the table (same radius as the buttons)
+    private static final String NUMBER_BOX_STYLE =
+        "-fx-background-color: white;" +
+        "-fx-border-color: #D5D9E2;" +
+        "-fx-border-width: 1;" +
+        "-fx-border-radius: 8;" +
+        "-fx-background-radius: 8;" +
+        "-fx-padding: 4 8;" +
+        "-fx-text-fill: #333333;";
+
+        // NEW: style of the text field shown while a number is being edited (same shape as the box, mauve border)
+    private static final String NUMBER_EDIT_STYLE =
+        "-fx-background-color: white;" +
+        "-fx-background-insets: 0;" +              // removes the default layered background
+        "-fx-border-color: #8E5572;" +             // mauve border = "this box is being edited"
+        "-fx-border-width: 1;" +
+        "-fx-border-radius: 8;" +
+        "-fx-background-radius: 8;" +
+        "-fx-padding: 4 8;" +
+        "-fx-text-fill: #333333;" +
+        "-fx-focus-color: transparent;" +          // removes the default blue focus ring
+        "-fx-faint-focus-color: transparent;";
+
     public InputTableGUI() {
 
         // create the title label
@@ -37,9 +60,15 @@ public class InputTableGUI extends VBox {
 
         // create columns
         TableColumn<Process, String> processColumn = new TableColumn<>("Process");
-        TableColumn<Process, Integer> arrivalColumn = new TableColumn<>("Arrival Time");
-        TableColumn<Process, Integer> burstColumn = new TableColumn<>("Burst Time");
-        TableColumn<Process, Integer> prioColumn = new TableColumn<>("Initial Priority");
+        TableColumn<Process, Integer> arrivalColumn = new TableColumn<>("Arrival");   // EDITED: shorter header names, as in the photo
+        TableColumn<Process, Integer> burstColumn = new TableColumn<>("Burst");       // EDITED: shorter header name
+        TableColumn<Process, Integer> prioColumn = new TableColumn<>("Priority");     // EDITED: shorter header name
+
+        // NEW: headers are not clickable for sorting (removes the sort arrow and the hover effect)
+        processColumn.setSortable(false);
+        arrivalColumn.setSortable(false);
+        burstColumn.setSortable(false);
+        prioColumn.setSortable(false);
 
         // connect columns to process.java class getters
         processColumn.setCellValueFactory(
@@ -86,46 +115,20 @@ public class InputTableGUI extends VBox {
         processColumn.setOnEditCommit(event ->
             event.getRowValue().setName(event.getNewValue()));
         
-        arrivalColumn.setCellFactory(column -> new TextFieldTableCell<Process, Integer>(new IntegerStringConverter()){
-           
-            @Override
-            public void updateItem(Integer item, boolean empty){
-                super.updateItem(item, empty);
-
-                setAlignment(Pos.CENTER);
-                styleTableCell(this);
-            }
-        });
+        // EDITED: the three number columns now share one cell type (rounded white boxes)
+        arrivalColumn.setCellFactory(column -> createNumberCell());
 
         arrivalColumn.setOnEditCommit(event ->
             event.getRowValue().setArrival(event.getNewValue()));
 
-        burstColumn.setCellFactory( // Burst column
-            column -> new TextFieldTableCell<Process, Integer>(new IntegerStringConverter()){
-                @Override
-                public void updateItem(Integer item, boolean empty){
-                    super.updateItem(item, empty);
-                    setAlignment(Pos.CENTER);
-                    styleTableCell(this);
-                }
-            }
-        );
+        burstColumn.setCellFactory(column -> createNumberCell()); // EDITED: Burst column, same box cell
 
         burstColumn.setOnEditCommit(event -> {
             event.getRowValue().setBurst(event.getNewValue());
             event.getRowValue().remaining_time = event.getNewValue();
         });
 
-        prioColumn.setCellFactory( // Priority column
-            column -> new TextFieldTableCell<Process, Integer>(new IntegerStringConverter()){
-                @Override
-                public void updateItem(Integer item, boolean empty){
-                    super.updateItem(item, empty);
-                    setAlignment(Pos.CENTER);
-                    styleTableCell(this);
-                }
-            }
-        );
+        prioColumn.setCellFactory(column -> createNumberCell()); // EDITED: Priority column, same box cell
 
         prioColumn.setOnEditCommit(event ->
             event.getRowValue().setPrio(event.getNewValue()));
@@ -169,11 +172,13 @@ public class InputTableGUI extends VBox {
         addButton = new Button("+ Add Process");
         runButton = new Button("Run Scheduler");
 
+        GanttGUI.styleButton(addButton); // NEW: same shape for every button
+        GanttGUI.styleButton(runButton); // NEW: same shape for every button
+
         addButton.setOnAction(event -> {
             int num = processes.size() + 1;
             Process p = new Process("P" + num, 0, 1, 1);
             processes.add(p);
-            //inputTable.setPrefHeight(35 * processes.size() + 30);
         });
 
         runButton.setOnAction(event -> {
@@ -236,9 +241,9 @@ public class InputTableGUI extends VBox {
             }
         });
 
-        inputTable.setFixedCellSize(30);
-        inputTable.setMinHeight(0);
-        inputTable.setPrefHeight(130);
+        inputTable.setFixedCellSize(36);   // EDITED: taller rows (was 30) so the rounded boxes fit, as in the photo
+        inputTable.setMinHeight(160);      // EDITED: was 0. The table can never become shorter than its header + 3 rows
+        inputTable.setPrefHeight(160);     // EDITED: was 150. Starting height that fits the header + 3 rows
         // set the columns width
         processColumn.setPrefWidth(120);
         arrivalColumn.setPrefWidth(150);
@@ -254,12 +259,68 @@ public class InputTableGUI extends VBox {
         VBox.setVgrow(inputTable, Priority.ALWAYS);
 
         setStyle(  // add rounded border around input panel
-            "-fx-border-color: black;" +
+            "-fx-border-color: #D5D9E2;" + 
             "-fx-border-radius: 12;" +
-            "-fx-background-radius: 12;"
+            "-fx-background-radius: 12;" +
+            "-fx-background-color: white;" 
         );
         setPadding(new Insets(15)); // space between border and component
         setSpacing(15);  // space between components
+    }
+
+    // NEW: creates one number cell. It shows the value inside a small white rounded box,
+    // turns into a text field when clicked, and goes back to the box after editing
+    private TextFieldTableCell<Process, Integer> createNumberCell() {
+
+        return new TextFieldTableCell<Process, Integer>(new IntegerStringConverter()) {
+
+            // puts the current value inside the rounded box (used when the cell is not being edited)
+            private void showBox() {
+
+                if (isEmpty() || getItem() == null) { // empty row: show nothing
+                    setGraphic(null);
+                    setText(null);
+                    return;
+                }
+
+                Label box = new Label(String.valueOf(getItem())); // the number
+                box.setMinWidth(50);                              // same width for every box
+                box.setAlignment(Pos.CENTER);
+                box.setStyle(NUMBER_BOX_STYLE);
+
+                setText(null);       // remove the plain text
+                setGraphic(box);     // show the box instead
+                setAlignment(Pos.CENTER);
+            }
+
+            @Override
+            public void updateItem(Integer item, boolean empty) {
+                super.updateItem(item, empty);
+
+                if (!isEditing()) showBox(); // while editing, keep the text field
+
+                styleTableCell(this);
+            }
+
+            @Override
+            public void cancelEdit() {
+                super.cancelEdit();
+                showBox(); // go back to the box when editing is cancelled
+            }
+
+            // NEW: runs when the cell turns into a text field. It gives the field the same look as the box
+            @Override
+            public void startEdit() {
+                super.startEdit();
+
+                if (getGraphic() instanceof TextField) {
+                    TextField field = (TextField) getGraphic();
+                    field.setAlignment(Pos.CENTER);     // number in the middle, like the box
+                    field.setMaxWidth(70);              // same small width as the box instead of the full cell
+                    field.setStyle(NUMBER_EDIT_STYLE);  // the style above
+                }
+            }
+        };
     }
 
     // Accessors for scheduler connection later
@@ -285,11 +346,12 @@ public class InputTableGUI extends VBox {
     }
 
     private void styleTableCell(TableCell<Process, ?> cell){
+        // EDITED: the grey bottom line under each cell is back (same line as in the metrics table)
         cell.setStyle(
             "-fx-background-color: transparent;" +
             "-fx-text-fill: #333333;" +
-            "-fx-border-color: transparent transparent #E1E1E1 transparent;" +
-            "-fx-border-width: 0 0 1 0;" +
+            "-fx-border-color: transparent transparent #E1E1E1 transparent;" + // line only under the cell
+            "-fx-border-width: 0 0 1 0;" +                                     // 1 px thick, bottom side only
             "-fx-background-insets: 0;"
         );
     }
