@@ -36,9 +36,10 @@ public class MetricsGUI extends VBox {
 
     
         setStyle( // add a rounded border around metrics section
-            "-fx-border-color: black;" +
+            "-fx-border-color: #D5D9E2;" +
             "-fx-border-radius: 12;" +
-            "-fx-background-radius: 12;"
+            "-fx-background-radius: 12;" +
+            "-fx-background-color: white;"
         );
     }
 
@@ -106,9 +107,10 @@ public class MetricsGUI extends VBox {
 
         
         String boxStyle =  // add a border and padding to each average box
-            "-fx-border-color: black;" +
+            "-fx-border-color: #D5D9E2;" +  
             "-fx-border-radius: 8;" +
-            "-fx-background-radius: 8;";
+            "-fx-background-radius: 8;" +
+            "-fx-background-color: white;";
 
         waitingBox.setStyle(boxStyle);
         turnaroundBox.setStyle(boxStyle);
@@ -140,6 +142,14 @@ public class MetricsGUI extends VBox {
         TableColumn<Process, Integer> wtColumn = new TableColumn<>("WT");
         TableColumn<Process, Integer> rtColumn = new TableColumn<>("RT");
 
+        // NEW: headers are not clickable for sorting (removes the sort arrow and the hover effect)
+        processColumn.setSortable(false);
+        arrivalColumn.setSortable(false);
+        finishColumn.setSortable(false);
+        tatColumn.setSortable(false);
+        wtColumn.setSortable(false);
+        rtColumn.setSortable(false);
+
         processColumn.setCellValueFactory(data ->
             new javafx.beans.property.ReadOnlyObjectWrapper<>(data.getValue().name));
 
@@ -161,10 +171,8 @@ public class MetricsGUI extends VBox {
         
         metricsTable.getColumns().addAll(processColumn, arrivalColumn, finishColumn, tatColumn, wtColumn, rtColumn);
 
-        // align the process names to the left
-        styleMetricsColumn(processColumn, Pos.CENTER_LEFT);
-
-        // center all the numeric values
+        // center all the columns
+        styleMetricsColumn(processColumn, Pos.CENTER);
         styleMetricsColumn(arrivalColumn, Pos.CENTER);
         styleMetricsColumn(finishColumn, Pos.CENTER);
         styleMetricsColumn(tatColumn, Pos.CENTER);
